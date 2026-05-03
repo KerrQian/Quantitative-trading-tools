@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>图表测试</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        .chart { width: 600px; height: 300px; }
+    </style>
+</head>
+<body>
+    <h1>回测图表测试</h1>
+
+    <div id="backtestResult">
+        <div class="charts-row">
+            <div class="chart-container">
+                <h3>📊 净值曲线</h3>
+                <div class="chart" id="backtestValueChart"></div>
+            </div>
+            <div class="chart-container">
+                <h3>📈 收益率曲线</h3>
+                <div class="chart" id="backtestReturnChart"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let backtestValueChart, backtestReturnChart;
+
+        function initBacktestCharts() {
+            console.log('初始化图表...');
+            backtestValueChart = echarts.init(document.getElementById('backtestValueChart'));
+            backtestReturnChart = echarts.init(document.getElementById('backtestReturnChart'));
+
+            const baseOption = {
+                backgroundColor: 'transparent',
+                grid: { top: 20, right: 20, bottom: 30, left: 50 },
+                xAxis: {
+                    type: 'category',
+                    data: [],
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 10 }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 10 }
+                }
+            };
+
+            backtestValueChart.setOption({
+                ...baseOption,
+                series: [{
+                    type: 'line',
+                    data: [],
+                    smooth: true,
+                    lineStyle: { color: '#667eea', width: 2 }
+                }]
+            });
+
+            backtestReturnChart.setOption({
+                ...baseOption,
+                series: [{
+                    type: 'line',
+                    data: [],
+                    smooth: true,
+                    lineStyle: { color: '#10b981', width: 2 }
+                }]
+            });
+
+            console.log('图表初始化完成');
+        }
+
+        function renderBacktestResult(result) {
+            console.log('渲染回测结果...');
+            console.log('数据点数量:', result.history.dates.length);
+
+            if (backtestValueChart) {
+                backtestValueChart.dispose();
+                backtestValueChart = null;
+            }
+            if (backtestReturnChart) {
+                backtestReturnChart.dispose();
+                backtestReturnChart = null;
+            }
+
+            initBacktestCharts();
+
+            console.log('设置净值数据...');
+            backtestValueChart.setOption({
+                xAxis: { data: result.history.dates },
+                series: [{ data: result.history.values }]
+            });
+
+            console.log('设置收益数据...');
+            backtestReturnChart.setOption({
+                xAxis: { data: result.history.dates },
+                series: [{ data: result.history.returns }]
+            });
+
+            console.log('渲染完成');
+        }
+
+        // 模拟API返回数据
+        const mockResult = {
+            success: true,
+            stock: { code: '601127', name: '赛力斯' },
+            period: { start: '2024-03-01', end: '2024-04-30', days: 41 },
+            performance: {
+                initial_cash: 100000,
+                final_value: 100068.39,
+                total_return: 0.0007
+            },
+            history: {
+                dates: [
+                    '2024-03-01', '2024-03-04', '2024-03-05', '2024-03-06', '2024-03-07',
+                    '2024-03-08', '2024-03-11', '2024-03-12', '2024-03-13', '2024-03-14',
+                    '2024-03-15', '2024-03-18', '2024-03-19', '2024-03-20', '2024-03-21',
+                    '2024-03-22', '2024-03-25', '2024-03-26', '2024-03-27', '2024-03-28',
+                    '2024-03-29', '2024-04-01', '2024-04-02', '2024-04-03', '2024-04-08',
+                    '2024-04-09', '2024-04-10', '2024-04-11', '2024-04-12', '2024-04-15',
+                    '2024-04-16', '2024-04-17', '2024-04-18', '2024-04-19', '2024-04-22',
+                    '2024-04-23', '2024-04-24', '2024-04-25', '2024-04-26', '2024-04-29', '2024-04-30'
+                ],
+                values: [
+                    100000.0, 100000.0, 100000.0, 100000.0, 100000.0,
+                    100000.0, 100000.0, 100000.0, 100000.0, 100000.0,
+                    100000.0, 100000.0, 100000.0, 100000.0, 100000.0,
+                    100000.0, 100000.0, 100000.0, 100000.0, 100000.0,
+                    100000.0, 100000.0, 100000.0, 100000.0, 100000.0,
+                    100000.0, 100000.0, 100000.0, 100000.0, 100000.0,
+                    100000.0, 99997.21, 99709.21, 100079.21, 100024.21,
+                    99836.21, 99547.21, 99574.21, 100010.21, 100068.39, 100068.39
+                ],
+                returns: [
+                    0.0, 0.0, 0.0, 0.0, 0.0,
+                    0.0, 0.0, 0.0, 0.0, 0.0,
+                    0.0, 0.0, 0.0, 0.0, 0.0,
+                    0.0, 0.0, 0.0, 0.0, 0.0,
+                    0.0, 0.0, 0.0, 0.0, 0.0,
+                    0.0, 0.0, 0.0, 0.0, 0.0,
+                    0.0, -0.0003, -0.0029, 0.0008, 0.0002,
+                    -0.0016, -0.0045, -0.0043, 0.0001, 0.0007, 0.0007
+                ]
+            },
+            trades: [
+                { order_id: 'ORD_001', name: '赛力斯', quantity: 100, price: 93.05, status: 'filled' },
+                { order_id: 'ORD_002', name: '赛力斯', quantity: -100, price: 93.79, status: 'filled' }
+            ]
+        };
+
+        // 页面加载后自动测试
+        window.onload = function() {
+            console.log('页面加载，开始测试...');
+            setTimeout(() => {
+                renderBacktestResult(mockResult);
+            }, 500);
+        };
+    </script>
+
+    <style>
+        .chart-container {
+            background: rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 10px;
+            display: inline-block;
+        }
+    </style>
+</body>
+</html>

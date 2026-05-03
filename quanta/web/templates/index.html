@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>量化回测平台</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .header {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .header h1 {
+            font-size: 24px;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+        .container {
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        /* Tab样式 */
+        .tab-container {
+            margin-bottom: 20px;
+        }
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        /* 回测配置面板 */
+        .config-panel {
+            background: rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .config-panel h3 {
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+        .config-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .config-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .config-group label {
+            font-size: 12px;
+            color: rgba(255,255,255,0.7);
+        }
+        .config-group input, .config-group select {
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            background: rgba(0,0,0,0.2);
+            color: white;
+            font-size: 14px;
+        }
+        .search-results {
+            position: absolute;
+            background: #2a2a4e;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 100;
+            width: 100%;
+        }
+        .search-result-item {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .search-result-item:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+        .stock-search-wrapper {
+            position: relative;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(102,126,234,0.4);
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .stat-card .label {
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 8px;
+        }
+        .stat-card .value {
+            font-size: 22px;
+            font-weight: 600;
+        }
+        .stat-card .value.positive { color: #10b981; }
+        .stat-card .value.negative { color: #ef4444; }
+        /* 策略信息 */
+        .strategy-info {
+            background: rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .strategy-info h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+        .strategy-info p {
+            font-size: 13px;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 10px;
+        }
+        .strategy-params {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+        }
+        .strategy-params span {
+            background: rgba(102, 126, 234, 0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+        /* 图表 */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .chart-container {
+            background: rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .chart-container h3 {
+            font-size: 14px;
+            font-weight: 400;
+            margin-bottom: 15px;
+            color: rgba(255,255,255,0.8);
+        }
+        .chart {
+            height: 300px;
+        }
+        /* 表格 */
+        .positions-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .table-container {
+            background: rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .table-container h3 {
+            font-size: 14px;
+            font-weight: 400;
+            margin-bottom: 15px;
+            color: rgba(255,255,255,0.8);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        th {
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        td {
+            font-size: 13px;
+        }
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .status.filled { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+        .status.pending { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+        /* 加载动画 */
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📈 量化回测平台</h1>
+    </div>
+
+    <div class="container">
+        <div class="tab-container">
+            <div class="tab-buttons">
+                <button class="tab-btn active" data-tab="simulation">模拟交易</button>
+                <button class="tab-btn" data-tab="backtest">策略回测</button>
+            </div>
+
+            <!-- 模拟交易Tab -->
+            <div class="tab-content active" id="simulation">
+                <div class="strategy-info">
+                    <h3>📊 当前策略: <span id="strategyName">加载中...</span></h3>
+                    <p id="strategyDesc">策略描述加载中...</p>
+                    <div class="strategy-params">
+                        <span>📏 Lookback: <strong id="paramLookback">-</strong></span>
+                        <span>📦 Position Size: <strong id="paramPosSize">-</strong></span>
+                        <span>📈 Max Position: <strong id="paramMaxPos">-</strong></span>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-secondary" onclick="step(1)">单步执行</button>
+                    <button class="btn btn-secondary" onclick="step(10)">执行10步</button>
+                    <button class="btn btn-primary" onclick="runAll()">运行全部</button>
+                    <button class="btn btn-danger" onclick="reset()">重置</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="label">可用现金</div>
+                        <div class="value" id="cash">¥1,000,000.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">账户总值</div>
+                        <div class="value" id="value">¥1,000,000.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">累计收益</div>
+                        <div class="value" id="return">0.00%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">多头持仓</div>
+                        <div class="value positive" id="longValue">¥0.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">空头持仓</div>
+                        <div class="value negative" id="shortValue">¥0.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">交易次数</div>
+                        <div class="value" id="trades">0</div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-container">
+                        <h3>📊 账户净值曲线</h3>
+                        <div class="chart" id="valueChart"></div>
+                    </div>
+                    <div class="chart-container">
+                        <h3>📈 收益率曲线</h3>
+                        <div class="chart" id="returnChart"></div>
+                    </div>
+                </div>
+
+                <div class="positions-row">
+                    <div class="table-container">
+                        <h3>📈 多头持仓 (Long)</h3>
+                        <table id="longPositionsTable">
+                            <thead>
+                                <tr>
+                                    <th>股票代码</th>
+                                    <th>名称</th>
+                                    <th>数量</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="3" style="text-align: center; color: rgba(255,255,255,0.4);">暂无多头持仓</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-container">
+                        <h3>📉 空头持仓 (Short)</h3>
+                        <table id="shortPositionsTable">
+                            <thead>
+                                <tr>
+                                    <th>股票代码</th>
+                                    <th>名称</th>
+                                    <th>数量</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="3" style="text-align: center; color: rgba(255,255,255,0.4);">暂无空头持仓</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <h3>📝 交易记录</h3>
+                    <table id="ordersTable">
+                        <thead>
+                            <tr>
+                                <th>订单ID</th>
+                                <th>股票代码</th>
+                                <th>名称</th>
+                                <th>数量</th>
+                                <th>价格</th>
+                                <th>类型</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: rgba(255,255,255,0.4);">暂无交易记录</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 回测Tab -->
+            <div class="tab-content" id="backtest">
+                <div class="config-panel">
+                    <h3>⚙️ 回测配置</h3>
+                    <div class="config-row">
+                        <div class="config-group">
+                            <label>股票代码/名称</label>
+                            <div class="stock-search-wrapper">
+                                <input type="text" id="stockSearch" placeholder="搜索股票（如：赛力斯 或 601127" oninput="searchStock()">
+                                <div class="search-results" id="searchResults" style="display: none;"></div>
+                            </div>
+                        </div>
+                        <div class="config-group">
+                            <label>开始日期</label>
+                            <input type="date" id="startDate" value="2024-04-01">
+                        </div>
+                        <div class="config-group">
+                            <label>结束日期</label>
+                            <input type="date" id="endDate" value="2024-04-30">
+                        </div>
+                    </div>
+                    <div class="config-row">
+                        <div class="config-group">
+                            <label>策略选择</label>
+                            <select id="strategySelect" onchange="updateStrategyParams()">
+                                <option value="MACrossStrategy">均线交叉策略</option>
+                                <option value="BuyAndHoldStrategy">买入并持有策略</option>
+                            </select>
+                        </div>
+                        <div class="config-group">
+                            <label>初始资金</label>
+                            <input type="number" id="initialCash" value="100000" min="1000">
+                        </div>
+                    </div>
+                    <div class="config-row" id="strategyParamsContainer">
+                        <!-- 策略参数将在这里动态生成 -->
+                    </div>
+                    <button class="btn btn-primary" onclick="runBacktest()">🔍 开始回测</button>
+                </div>
+
+                <div id="backtestResult" style="display: none;"></div>
+                <div id="backtestLoading" class="loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>正在回测中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let valueChart, returnChart, backtestValueChart, backtestReturnChart;
+        let selectedStock = { code: "601127", name: "赛力斯" };
+        let searchTimeout;
+        let strategies = [];
+
+        function initCharts() {
+            valueChart = echarts.init(document.getElementById('valueChart'));
+            returnChart = echarts.init(document.getElementById('returnChart'));
+
+            const baseOption = {
+                backgroundColor: 'transparent',
+                grid: { top: 20, right: 20, bottom: 30, left: 50 },
+                xAxis: { 
+                    type: 'category', 
+                    data: [], 
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 10 } 
+                },
+                yAxis: { 
+                    type: 'value', 
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 10 } 
+                }
+            };
+
+            valueChart.setOption({
+                ...baseOption,
+                series: [{
+                    type: 'line',
+                    data: [],
+                    smooth: true,
+                    lineStyle: { color: '#667eea', width: 2 },
+                    areaStyle: { 
+                        color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                            [0,'rgba(102,126,234,0.3)'],
+                            [1,'rgba(102,126,234,0)']
+                        ]) 
+                    }
+                }]
+            });
+
+            returnChart.setOption({
+                ...baseOption,
+                series: [{
+                    type: 'line',
+                    data: [],
+                    smooth: true,
+                    lineStyle: { color: '#10b981', width: 2 }
+                }]
+            });
+        }
+
+        function initBacktestCharts() {
+            backtestValueChart = echarts.init(document.getElementById('backtestValueChart'));
+            backtestReturnChart = echarts.init(document.getElementById('backtestReturnChart'));
+
+            const baseOption = {
+                backgroundColor: 'transparent',
+                grid: { top: 20, right: 20, bottom: 30, left: 50 },
+                xAxis: { 
+                    type: 'category', 
+                    data: [], 
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 10 } 
+                },
+                yAxis: { 
+                    type: 'value', 
+                    axisLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 10 } 
+                }
+            };
+
+            backtestValueChart.setOption({
+                ...baseOption,
+                series: [{
+                    type: 'line',
+                    data: [],
+                    smooth: true,
+                    lineStyle: { color: '#667eea', width: 2 },
+                    areaStyle: { 
+                        color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                            [0,'rgba(102,126,234,0.3)'],
+                            [1,'rgba(102,126,234,0)']
+                        ]) 
+                    }
+                }]
+            });
+
+            backtestReturnChart.setOption({
+                ...baseOption,
+                series: [{
+                    type: 'line',
+                    data: [],
+                    smooth: true,
+                    lineStyle: { color: '#10b981', width: 2 }
+                }]
+            });
+        }
+
+        // Tab切换
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+                if (btn.dataset.tab === 'backtest' && !backtestValueChart) {
+                    initBacktestCharts();
+                }
+            });
+        });
+
+        // 模拟交易函数
+        async function fetchStrategyInfo() {
+            try {
+                const response = await fetch('/api/strategy');
+                const data = await response.json();
+                document.getElementById('strategyName').textContent = data.name;
+                document.getElementById('strategyDesc').textContent = data.description;
+                document.getElementById('paramLookback').textContent = data.parameters.lookback;
+                document.getElementById('paramPosSize').textContent = data.parameters.position_size;
+                document.getElementById('paramMaxPos').textContent = data.parameters.max_position;
+            } catch (error) {
+                console.error('Failed to fetch strategy info:', error);
+            }
+        }
+
+        async function fetchData() {
+            const [summary, history, positions, orders] = await Promise.all([
+                fetch('/api/summary').then(r => r.json()),
+                fetch('/api/history').then(r => r.json()),
+                fetch('/api/positions').then(r => r.json()),
+                fetch('/api/orders').then(r => r.json())
+            ]);
+
+            document.getElementById('cash').textContent = '¥' + summary.cash.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+            document.getElementById('value').textContent = '¥' + summary.value.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+
+            const returnEl = document.getElementById('return');
+            const returnPct = (summary.return * 100).toFixed(2);
+            returnEl.textContent = (summary.return >= 0 ? '+' : '') + returnPct + '%';
+            returnEl.className = 'value ' + (summary.return >= 0 ? 'positive' : 'negative');
+
+            document.getElementById('longValue').textContent = '¥' + summary.long_value.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+            document.getElementById('shortValue').textContent = '¥' + summary.short_value.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+            document.getElementById('trades').textContent = summary.trades;
+
+            if (history.dates.length > 0) {
+                const dates = history.dates.map(d => d.substring(0, 10));
+                const step = Math.max(1, Math.floor(dates.length / 50));
+                const sampledDates = dates.filter((_, i) => i % step === 0);
+                const sampledValues = history.values.filter((_, i) => i % step === 0);
+                const sampledReturns = history.returns.filter((_, i) => i % step === 0);
+
+                valueChart.setOption({
+                    xAxis: { data: sampledDates },
+                    series: [{ data: sampledValues }]
+                });
+
+                returnChart.setOption({
+                    xAxis: { data: sampledDates },
+                    series: [{ data: sampledReturns }]
+                });
+            }
+
+            updatePositions(positions);
+            updateOrders(orders);
+        }
+
+        function updatePositions(positions) {
+            const longPositions = positions.filter(p => p.type === 'long');
+            const shortPositions = positions.filter(p => p.type === 'short');
+
+            const longBody = document.querySelector('#longPositionsTable tbody');
+            if (longPositions.length === 0) {
+                longBody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: rgba(255,255,255,0.4);">暂无多头持仓</td></tr>';
+            } else {
+                longBody.innerHTML = longPositions.map(p => `
+                    <tr>
+                        <td>${p.instrument}</td>
+                        <td>${p.name}</td>
+                        <td>${p.quantity}</td>
+                    </tr>
+                `).join('');
+            }
+
+            const shortBody = document.querySelector('#shortPositionsTable tbody');
+            if (shortPositions.length === 0) {
+                shortBody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: rgba(255,255,255,0.4);">暂无空头持仓</td></tr>';
+            } else {
+                shortBody.innerHTML = shortPositions.map(p => `
+                    <tr>
+                        <td>${p.instrument}</td>
+                        <td>${p.name}</td>
+                        <td>${p.quantity}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function updateOrders(orders) {
+            const tbody = document.querySelector('#ordersTable tbody');
+            if (orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: rgba(255,255,255,0.4);">暂无交易记录</td></tr>';
+            } else {
+                tbody.innerHTML = orders.slice(-20).reverse().map(o => `
+                    <tr>
+                        <td>${o.order_id.substring(0, 10)}...</td>
+                        <td>${o.instrument}</td>
+                        <td>${o.name}</td>
+                        <td>${o.quantity}</td>
+                        <td>¥${parseFloat(o.price).toFixed(2)}</td>
+                        <td>${o.quantity > 0 ? '买入' : '卖空'}</td>
+                        <td><span class="status ${o.status}">${o.status === 'filled' ? '已成交' : o.status === 'pending' ? '待成交' : '已取消'}</span></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        async function step(count) {
+            await fetch('/api/step', { 
+                method: 'POST', 
+                headers: { 'Content-Type': 'application/json' }, 
+                body: JSON.stringify({ count }) 
+            });
+            await fetchData();
+        }
+
+        async function runAll() {
+            await fetch('/api/run', { method: 'POST' });
+            await fetchData();
+        }
+
+        async function reset() {
+            await fetch('/api/reset', { method: 'POST' });
+            valueChart.setOption({
+                xAxis: { data: [] },
+                series: [{ data: [] }]
+            });
+            returnChart.setOption({
+                xAxis: { data: [] },
+                series: [{ data: [] }]
+            });
+            await fetchData();
+        }
+
+        // 回测函数
+        async function loadStrategies() {
+            try {
+                const response = await fetch('/api/backtest/strategies');
+                const data = await response.json();
+                if (data.success) {
+                    strategies = data.strategies;
+                    updateStrategyOptions();
+                    updateStrategyParams();
+                }
+            } catch (error) {
+                console.error('加载策略失败:', error);
+            }
+        }
+
+        function updateStrategyOptions() {
+            const select = document.getElementById('strategySelect');
+            select.innerHTML = strategies.map(s => 
+                `<option value="${s.id}">${s.name}</option>`
+            ).join('');
+        }
+
+        function updateStrategyParams() {
+            const strategyId = document.getElementById('strategySelect').value;
+            const strategy = strategies.find(s => s.id === strategyId);
+            const container = document.getElementById('strategyParamsContainer');
+
+            if (!strategy || !strategy.parameters) {
+                container.innerHTML = '';
+                return;
+            }
+
+            container.innerHTML = Object.entries(strategy.parameters).map(([key, param]) => {
+                let inputHtml = '';
+                if (param.options) {
+                    inputHtml = `<select id="param_${key}">
+                        ${param.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                    </select>`;
+                } else {
+                    const minAttr = param.min !== undefined ? `min="${param.min}"` : '';
+                    const maxAttr = param.max !== undefined ? `max="${param.max}"` : '';
+                    inputHtml = `<input type="${param.type === 'float' ? 'number' : param.type}" 
+                                    id="param_${key}" 
+                                    value="${param.default}" 
+                                    ${minAttr} ${maxAttr}>`;
+                }
+
+                return `<div class="config-group">
+                            <label>${param.description || key}</label>
+                            ${inputHtml}
+                        </div>`;
+            }).join('');
+        }
+
+        function getStrategyParams() {
+            const strategyId = document.getElementById('strategySelect').value;
+            const strategy = strategies.find(s => s.id === strategyId);
+            if (!strategy || !strategy.parameters) return {};
+
+            const params = {};
+            Object.keys(strategy.parameters).forEach(key => {
+                const input = document.getElementById(`param_${key}`);
+                const param = strategy.parameters[key];
+                if (input) {
+                    let value = input.value;
+                    if (param.type === 'int') {
+                        value = parseInt(value);
+                    } else if (param.type === 'float') {
+                        value = parseFloat(value);
+                    } else if (param.type === 'bool') {
+                        value = input.checked;
+                    }
+                    params[key] = value;
+                }
+            });
+            return params;
+        }
+
+        async function searchStock() {
+            clearTimeout(searchTimeout);
+            const keyword = document.getElementById('stockSearch').value;
+            const resultsDiv = document.getElementById('searchResults');
+            
+            if (keyword.length < 1) {
+                resultsDiv.style.display = 'none';
+                return;
+            }
+
+            searchTimeout = setTimeout(async () => {
+                try {
+                    const response = await fetch(`/api/backtest/search?keyword=${encodeURIComponent(keyword)}`);
+                    const stocks = await response.json();
+                    
+                    if (stocks.length > 0) {
+                        resultsDiv.innerHTML = stocks.map(stock => `
+                            <div class="search-result-item" onclick="selectStock('${stock.code}', '${stock.name}')">
+                                <strong>${stock.code}</strong> - ${stock.name}
+                            </div>
+                        `).join('');
+                        resultsDiv.style.display = 'block';
+                    } else {
+                        resultsDiv.innerHTML = '<div class="search-result-item">未找到结果</div>';
+                        resultsDiv.style.display = 'block';
+                    }
+                } catch (error) {
+                    console.error('搜索失败:', error);
+                }
+            }, 300);
+        }
+
+        function selectStock(code, name) {
+            selectedStock = { code, name };
+            document.getElementById('stockSearch').value = `${code} - ${name}`;
+            document.getElementById('searchResults').style.display = 'none';
+        }
+
+        async function runBacktest() {
+            const loadingDiv = document.getElementById('backtestLoading');
+            const resultDiv = document.getElementById('backtestResult');
+            
+            loadingDiv.style.display = 'block';
+            resultDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/backtest/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        stock_code: selectedStock.code,
+                        start_date: document.getElementById('startDate').value,
+                        end_date: document.getElementById('endDate').value,
+                        strategy_id: document.getElementById('strategySelect').value,
+                        strategy_params: getStrategyParams(),
+                        initial_cash: parseInt(document.getElementById('initialCash').value)
+                    })
+                });
+                
+                const result = await response.json();
+                loadingDiv.style.display = 'none';
+                
+                if (result.success) {
+                    renderBacktestResult(result);
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="table-container">
+                            <h3>❌ 回测失败</h3>
+                            <p style="color: #ef4444;">${result.error}</p>
+                        </div>
+                    `;
+                    resultDiv.style.display = 'block';
+                }
+            } catch (error) {
+                loadingDiv.style.display = 'none';
+                resultDiv.innerHTML = `
+                    <div class="table-container">
+                        <h3>❌ 回测失败</h3>
+                        <p style="color: #ef4444;">${error.message}</p>
+                    </div>
+                `;
+                resultDiv.style.display = 'block';
+            }
+        }
+
+        function renderBacktestResult(result) {
+            const resultDiv = document.getElementById('backtestResult');
+            const returnPct = (result.performance.total_return * 100).toFixed(2);
+            
+            resultDiv.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="label">策略</div>
+                        <div class="value">${result.strategy ? result.strategy.name : '未知策略'}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">股票</div>
+                        <div class="value">${result.stock.name} (${result.stock.code})</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">回测期间</div>
+                        <div class="value">${result.period.start} ~ ${result.period.end}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">交易日</div>
+                        <div class="value">${result.period.days} 天</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">初始资金</div>
+                        <div class="value">¥${result.performance.initial_cash.toLocaleString()}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">最终资金</div>
+                        <div class="value">¥${result.performance.final_value.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">总收益</div>
+                        <div class="value ${result.performance.total_return >= 0 ? 'positive' : 'negative'}">${result.performance.total_return >= 0 ? '+' : ''}${returnPct}%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">交易次数</div>
+                        <div class="value">${result.performance.total_trades}</div>
+                    </div>
+                </div>
+                ${result.strategy && result.strategy.parameters ? `
+                <div class="table-container" style="margin-bottom: 20px;">
+                    <h3>📋 策略参数</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>参数名</th>
+                                <th>参数值</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${Object.entries(result.strategy.parameters).map(([key, value]) => `
+                                <tr>
+                                    <td>${key}</td>
+                                    <td>${value}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>` : ''}
+
+                <div class="charts-row">
+                    <div class="chart-container">
+                        <h3>📊 净值曲线</h3>
+                        <div class="chart" id="backtestValueChart"></div>
+                    </div>
+                    <div class="chart-container">
+                        <h3>📈 收益率曲线</h3>
+                        <div class="chart" id="backtestReturnChart"></div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <h3>📝 交易记录</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>订单ID</th>
+                                <th>股票</th>
+                                <th>数量</th>
+                                <th>价格</th>
+                                <th>类型</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${result.trades.length === 0 
+                                ? '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.4);">暂无交易</td></tr>'
+                                : result.trades.map(t => `
+                                    <tr>
+                                        <td>${t.order_id.substring(0, 10)}...</td>
+                                        <td>${t.name}</td>
+                                        <td>${t.quantity}</td>
+                                        <td>¥${parseFloat(t.price).toFixed(2)}</td>
+                                        <td>${t.quantity > 0 ? '买入' : '卖出'}</td>
+                                        <td><span class="status ${t.status}">${t.status === 'filled' ? '已成交' : t.status}</span></td>
+                                    </tr>
+                                `).join('')
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            resultDiv.style.display = 'block';
+
+            setTimeout(() => {
+                if (backtestValueChart) {
+                    backtestValueChart.dispose();
+                    backtestValueChart = null;
+                }
+                if (backtestReturnChart) {
+                    backtestReturnChart.dispose();
+                    backtestReturnChart = null;
+                }
+                initBacktestCharts();
+                backtestValueChart.setOption({
+                    xAxis: { data: result.history.dates },
+                    series: [{ data: result.history.values }]
+                });
+                backtestReturnChart.setOption({
+                    xAxis: { data: result.history.dates },
+                    series: [{ data: result.history.returns }]
+                });
+            }, 100);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            fetchStrategyInfo();
+            fetchData();
+            loadStrategies();
+            document.getElementById('stockSearch').value = `${selectedStock.code} - ${selectedStock.name}`;
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.stock-search-wrapper')) {
+                document.getElementById('searchResults').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
